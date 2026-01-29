@@ -14,11 +14,13 @@ namespace EmployeeManagement.API.Controllers;
 public class EmployeesController : ControllerBase
 {
     private readonly CreateEmployeeUseCase _createEmployeeUseCase;
+    private readonly UpdateEmployeeUseCase _updateEmployeeUseCase;
     private readonly IEmployeeRepository _repository;
 
-    public EmployeesController(CreateEmployeeUseCase createEmployeeUseCase, IEmployeeRepository repository)
+    public EmployeesController(CreateEmployeeUseCase createEmployeeUseCase, UpdateEmployeeUseCase updateEmployeeUseCase, IEmployeeRepository repository)
     {
         _createEmployeeUseCase = createEmployeeUseCase;
+        _updateEmployeeUseCase = updateEmployeeUseCase;
         _repository = repository;
     }
 
@@ -65,5 +67,30 @@ public class EmployeesController : ControllerBase
         var output = employees.Select(e => new EmployeeOutput(e));
 
         return Ok(output);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateEmployeeInput input)
+    {
+        try
+        {
+            if (id != input.Id)
+                return BadRequest(new { message = "O ID da URL difere do ID do corpo da requisição." });
+
+            // TODO:  Token JWT 
+            var currentUserRole = ERole.Director;
+
+            await _updateEmployeeUseCase.ExecuteAsync(input, currentUserRole);
+
+            return NoContent();
+        }
+        catch (BusinessException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Erro interno ao atualizar.", details = ex.Message });
+        }
     }
 }

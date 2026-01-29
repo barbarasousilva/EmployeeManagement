@@ -113,4 +113,64 @@ public class EmployeeRepository : IEmployeeRepository
 
         return await db.QueryAsync<Employee>(sql);
     }
+
+    public async Task UpdateAsync(Employee employee)
+    {
+        using var db = _dbConnectionFactory.CreateConnection();
+        db.Open();
+        using var transaction = db.BeginTransaction();
+
+        try
+        {
+            var sql = @"
+                UPDATE Employees 
+                SET FirstName = @FirstName,
+                    LastName = @LastName,
+                    Email = @Email,
+                    DocNumber = @DocNumber,
+                    BirthDate = @BirthDate,
+                    Role = @Role,
+                    ManagerId = @ManagerId
+                WHERE Id = @Id";
+
+            await db.ExecuteAsync(sql, new
+            {
+                employee.Id,
+                employee.FirstName,
+                employee.LastName,
+                Email = employee.Email.Address,
+                DocNumber = employee.DocNumber.Value,
+                employee.BirthDate,
+                employee.Role,
+                employee.ManagerId
+            }, transaction);
+
+            await db.ExecuteAsync("DELETE FROM EmployeePhones WHERE EmployeeId = @Id", new { employee.Id }, transaction);
+
+            var sqlPhone = @"INSERT INTO EmployeePhones (EmployeeId, PhoneNumber) VALUES (@EmployeeId, @PhoneNumber)";
+            foreach (var phone in employee.Phones)
+            {
+                await db.ExecuteAsync(sqlPhone, new
+                {
+                    EmployeeId = employee.Id,
+                    PhoneNumber = phone.Number
+                }, transaction);
+            }
+
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
+
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        using var db = _dbConnectionFactory.CreateConnection();
+
+        var rowsAffected = await db.ExecuteAsync("DELETE FROM Employees WHERE Id = @Id", new { Id = id });
+        return rowsAffected > 0;
+    }
 }

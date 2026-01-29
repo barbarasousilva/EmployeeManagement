@@ -64,4 +64,25 @@ public class Employee : Entity
     {
         _phones.Add(phone);
     }
+    public void Update(
+        string firstName,
+        string lastName,
+        Email email,
+        DocNumber docNumber,
+        DateTime birthDate,
+        ERole role,
+        Guid? managerId,
+        List<Phone> phones)
+    {
+        FirstName = firstName;
+        LastName = lastName;
+        Email = email;
+        DocNumber = docNumber;
+        BirthDate = birthDate;
+        Role = role;
+        ManagerId = managerId;
+
+        _phones.Clear();
+        _phones.AddRange(phones);
+    }
 }

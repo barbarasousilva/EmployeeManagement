@@ -8,4 +8,6 @@ public interface IEmployeeRepository
     Task<Employee?> GetByIdAsync(Guid id);
     Task<bool> ExistsAsync(string docNumber);
     Task<IEnumerable<Employee>> GetAllAsync();
+    Task UpdateAsync(Employee employee);
+    Task<bool> DeleteAsync(Guid id);
 }
