@@ -13,13 +13,16 @@ public class Employee : Entity
 
     protected Employee() { }
 
-    public Employee(string firstName, string lastName, Email email, DateTime birthDate)
+    public Employee(string firstName, string lastName, Email email, DocNumber docNumber, DateTime birthDate)
     {
         if (string.IsNullOrWhiteSpace(firstName))
             throw new Exception("Nome é obrigatório.");
 
         if (string.IsNullOrWhiteSpace(lastName))
             throw new Exception("Sobrenome é obrigatório.");
+
+        if (docNumber is null)
+            throw new Exception("Documento é obrigatório.");
 
         var age = DateTime.Now.Year - birthDate.Year;
         if (birthDate > DateTime.Now.AddYears(-age)) age--;
@@ -29,6 +32,7 @@ public class Employee : Entity
 
         FirstName = firstName;
         LastName = lastName;
+        DocNumber = docNumber;
         Email = email;
         BirthDate = birthDate;
     }
