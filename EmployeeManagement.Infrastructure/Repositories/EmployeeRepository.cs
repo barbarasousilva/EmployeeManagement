@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using EmployeeManagement.Domain.Entities;
+using EmployeeManagement.Domain.ValueObjects;
 using EmployeeManagement.Domain.Repositories;
 using EmployeeManagement.Infrastructure.Data;
 
@@ -78,13 +79,38 @@ public class EmployeeRepository : IEmployeeRepository
         return exists;
     }
 
-    public Task<Employee?> GetByIdAsync(Guid id)
+    public async Task<Employee?> GetByIdAsync(Guid id)
     {
-        throw new NotImplementedException();
+        using var db = _dbConnectionFactory.CreateConnection();
+
+        var sql = @"
+            SELECT * FROM Employees WHERE Id = @Id;
+            SELECT * FROM EmployeePhones WHERE EmployeeId = @Id;
+        ";
+
+        using var multi = await db.QueryMultipleAsync(sql, new { Id = id });
+
+        var employee = await multi.ReadSingleOrDefaultAsync<Employee>();
+
+        if (employee != null)
+        {
+            var phones = await multi.ReadAsync<dynamic>();
+            foreach (var phoneRow in phones)
+            {
+                string number = phoneRow.phonenumber;
+                employee.AddPhone(new Phone(number));
+            }
+        }
+
+        return employee;
     }
 
-    public Task<IEnumerable<Employee>> GetAllAsync()
+    public async Task<IEnumerable<Employee>> GetAllAsync()
     {
-        throw new NotImplementedException();
+        using var db = _dbConnectionFactory.CreateConnection();
+
+        var sql = "SELECT * FROM Employees";
+
+        return await db.QueryAsync<Employee>(sql);
     }
 }

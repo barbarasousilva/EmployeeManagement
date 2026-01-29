@@ -2,19 +2,24 @@
 using EmployeeManagement.Application.UseCases;
 using EmployeeManagement.Domain.Enums;
 using EmployeeManagement.Domain.Exceptions;
+using EmployeeManagement.Domain.Repositories;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EmployeeManagement.API.Controllers;
 
+
 [ApiController]
 [Route("api/[controller]")]
+
 public class EmployeesController : ControllerBase
 {
     private readonly CreateEmployeeUseCase _createEmployeeUseCase;
+    private readonly IEmployeeRepository _repository;
 
-    public EmployeesController(CreateEmployeeUseCase createEmployeeUseCase)
+    public EmployeesController(CreateEmployeeUseCase createEmployeeUseCase, IEmployeeRepository repository)
     {
         _createEmployeeUseCase = createEmployeeUseCase;
+        _repository = repository;
     }
 
     [HttpPost]
@@ -37,5 +42,28 @@ public class EmployeesController : ControllerBase
         {
             return StatusCode(500, new { message = "Ocorreu um erro interno.", details = ex.Message });
         }
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var employee = await _repository.GetByIdAsync(id);
+
+        if (employee == null)
+            return NotFound();
+
+        var output = new EmployeeOutput(employee);
+
+        return Ok(output);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var employees = await _repository.GetAllAsync();
+
+        var output = employees.Select(e => new EmployeeOutput(e));
+
+        return Ok(output);
     }
 }
