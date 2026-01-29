@@ -1,38 +1,56 @@
 ﻿using Xunit;
 using EmployeeManagement.Domain.Entities;
 using EmployeeManagement.Domain.ValueObjects;
+using EmployeeManagement.UnitTests.Builders; // Importando o Builder
 using FluentAssertions;
 
 namespace EmployeeManagement.UnitTests.Domain.Entities;
 
 public class EmployeeTests
 {
-    private readonly string _validDoc = "36337184009";
-    private readonly string _validEmail = "teste@empresa.com";
-
     [Fact]
-    public void Should_Create_Employee_When_Age_Is_18()
+    public void Should_Create_Employee_When_Data_Is_Valid()
     {
-        var birthDate = DateTime.Now.AddYears(-18);
-        var email = new Email(_validEmail);
-        var doc = new DocNumber(_validDoc);
 
-        var employee = new Employee("Barbara", "Silva", email, doc, birthDate);
+        var employee = EmployeeBuilder.New().Build();
 
         employee.Should().NotBeNull();
-        employee.Id.Should().NotBeEmpty();
+        employee.Phones.Should().HaveCount(1); // Validando a lista padrão
     }
 
     [Fact]
     public void Should_Throw_Exception_When_Employee_Is_Minor()
     {
-        var birthDate = DateTime.Now.AddYears(-17).AddDays(1);
-        var email = new Email(_validEmail);
-        var doc = new DocNumber(_validDoc);
+        var minorDate = DateTime.Now.AddYears(-17);
 
-        Action action = () => new Employee("Junior", "Dev", email, doc, birthDate);
+        Action action = () => EmployeeBuilder.New()
+            .WithBirthDate(minorDate) // Só altero o que importa para o teste
+            .Build();
 
         action.Should().Throw<Exception>()
             .WithMessage("*maior de idade*");
+    }
+
+    [Fact]
+    public void Should_Throw_Exception_When_Phone_List_Is_Empty()
+    {
+        Action action = () => EmployeeBuilder.New()
+            .WithPhones(new List<Phone>()) // Passo lista vazia
+            .Build();
+
+        action.Should().Throw<Exception>()
+            .WithMessage("*pelo menos um telefone*");
+    }
+
+    [Fact]
+    public void Should_Add_Phone_Correctly()
+    {
+        var employee = EmployeeBuilder.New().Build();
+        var newPhone = new Phone("11888888888");
+
+        employee.AddPhone(newPhone);
+
+        employee.Phones.Should().HaveCount(2);
+        employee.Phones.Should().Contain(p => p.Number == "11888888888");
     }
 }
