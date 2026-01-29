@@ -22,6 +22,7 @@ builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 
 builder.Services.AddScoped<CreateEmployeeUseCase>();
 builder.Services.AddScoped<UpdateEmployeeUseCase>();
+builder.Services.AddScoped<DeleteEmployeeUseCase>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

@@ -15,12 +15,14 @@ public class EmployeesController : ControllerBase
 {
     private readonly CreateEmployeeUseCase _createEmployeeUseCase;
     private readonly UpdateEmployeeUseCase _updateEmployeeUseCase;
+    private readonly DeleteEmployeeUseCase _deleteEmployeeUseCase;
     private readonly IEmployeeRepository _repository;
 
-    public EmployeesController(CreateEmployeeUseCase createEmployeeUseCase, UpdateEmployeeUseCase updateEmployeeUseCase, IEmployeeRepository repository)
+    public EmployeesController(CreateEmployeeUseCase createEmployeeUseCase, UpdateEmployeeUseCase updateEmployeeUseCase, DeleteEmployeeUseCase deleteEmployeeUseCase, IEmployeeRepository repository)
     {
         _createEmployeeUseCase = createEmployeeUseCase;
         _updateEmployeeUseCase = updateEmployeeUseCase;
+        _deleteEmployeeUseCase = deleteEmployeeUseCase;
         _repository = repository;
     }
 
@@ -91,6 +93,28 @@ public class EmployeesController : ControllerBase
         catch (Exception ex)
         {
             return StatusCode(500, new { message = "Erro interno ao atualizar.", details = ex.Message });
+        }
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            // TODO: Token JWT
+            var currentUserRole = ERole.Director;
+
+            await _deleteEmployeeUseCase.ExecuteAsync(id, currentUserRole);
+
+            return NoContent();
+        }
+        catch (BusinessException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Erro interno ao excluir.", details = ex.Message });
         }
     }
 }
