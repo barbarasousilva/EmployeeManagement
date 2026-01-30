@@ -19,7 +19,7 @@ public class CreateEmployeeUseCase
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<Guid> ExecuteAsync(CreateEmployeeInput input, ERole currentUserRole)
+    public async Task<CreateEmployeeOutput> ExecuteAsync(CreateEmployeeInput input, ERole currentUserRole)
     {
         if (input.Role > currentUserRole)
         {
@@ -60,6 +60,9 @@ public class CreateEmployeeUseCase
 
         await _repository.CreateAsync(employee);
 
-        return employee.Id;
+        return new CreateEmployeeOutput
+        {
+            Id = employee.Id
+        };
     }
 }

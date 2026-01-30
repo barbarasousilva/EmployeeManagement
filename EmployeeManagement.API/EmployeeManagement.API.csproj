@@ -7,11 +7,12 @@
     <UserSecretsId>37d9cade-8c19-4ddd-b268-7e79dab1abc2</UserSecretsId>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.21" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.0" />
-  </ItemGroup>
+<ItemGroup>
+	<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
+	<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.2" />
+	<PackageReference Include="Microsoft.OpenApi" Version="1.6.14" />
+	<PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+</ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\EmployeeManagement.Infrastructure\EmployeeManagement.Infrastructure.csproj" />

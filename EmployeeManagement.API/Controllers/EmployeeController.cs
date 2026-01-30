@@ -2,12 +2,14 @@
 using EmployeeManagement.Application.UseCases;
 using EmployeeManagement.Domain.Enums;
 using EmployeeManagement.Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using EmployeeManagement.Domain.Repositories;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EmployeeManagement.API.Controllers;
 
-
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 
@@ -26,17 +28,27 @@ public class EmployeesController : ControllerBase
         _repository = repository;
     }
 
+    private ERole GetLoggedUserRole()
+    {
+        var roleClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role);
+
+        if (roleClaim == null || !Enum.TryParse<ERole>(roleClaim.Value, out var role))
+        {
+            throw new BusinessException("Token inválido: Permissao não identificada");
+        }
+
+        return role;
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateEmployeeInput input)
     {
         try
         {
-            // TODO: Token JWT.
-            var currentUserRole = ERole.Director;
 
-            var id = await _createEmployeeUseCase.ExecuteAsync(input, currentUserRole);
-
-            return CreatedAtAction(nameof(Create), new { id }, input);
+            var currentUserRole = GetLoggedUserRole();
+            var output = await _createEmployeeUseCase.ExecuteAsync(input, currentUserRole);
+            return CreatedAtAction(nameof(GetById), new { id = output.Id }, output);
         }
         catch (BusinessException ex)
         {
@@ -44,7 +56,7 @@ public class EmployeesController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = "Ocorreu um erro interno.", details = ex.Message });
+            return StatusCode(500, new { message = "Erro interno ao criar funcionário.", details = ex.Message });
         }
     }
 
@@ -53,22 +65,15 @@ public class EmployeesController : ControllerBase
     {
         var employee = await _repository.GetByIdAsync(id);
 
-        if (employee == null)
-            return NotFound();
-
-        var output = new EmployeeOutput(employee);
-
-        return Ok(output);
+        if (employee == null) return NotFound();
+        return Ok(employee);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
         var employees = await _repository.GetAllAsync();
-
-        var output = employees.Select(e => new EmployeeOutput(e));
-
-        return Ok(output);
+        return Ok(employees);
     }
 
     [HttpPut("{id}")]
@@ -76,14 +81,11 @@ public class EmployeesController : ControllerBase
     {
         try
         {
-            if (id != input.Id)
-                return BadRequest(new { message = "O ID da URL difere do ID do corpo da requisição." });
+            if (id != input.Id) return BadRequest(new { message = "O ID da URL difere do ID do corpo da requisição." });
 
-            // TODO:  Token JWT 
-            var currentUserRole = ERole.Director;
+            var currentUserRole = GetLoggedUserRole();
 
             await _updateEmployeeUseCase.ExecuteAsync(input, currentUserRole);
-
             return NoContent();
         }
         catch (BusinessException ex)
@@ -101,16 +103,14 @@ public class EmployeesController : ControllerBase
     {
         try
         {
-            // TODO: Token JWT
-            var currentUserRole = ERole.Director;
+            var currentUserRole = GetLoggedUserRole();
 
             await _deleteEmployeeUseCase.ExecuteAsync(id, currentUserRole);
-
             return NoContent();
         }
         catch (BusinessException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return StatusCode(403, new { message = ex.Message });
         }
         catch (Exception ex)
         {
