@@ -4,14 +4,37 @@ services:
     container_name: employee_postgres
     restart: always
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:-admin_employee}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-S3nh4_Forte_Postgres_2026!}
+      POSTGRES_DB: ${POSTGRES_DB:-EmployeeDb}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - employee-network
+  api:
+    build: . 
+    container_name: employee_api
+    depends_on:
+      - db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      
+      - ConnectionStrings__DefaultConnection=${DB_CONNECTION_STRING:-Host=db;Port=5432;Database=EmployeeDb;Username=admin_employee;Password=S3nh4_Forte_Postgres_2026!;}
+      
+      - JwtSettings__SecretKey=${JWT_SECRET:-UmaChaveMuitoSecretaParaFinsDeTesteApenas123}
+      - JwtSettings__Issuer=${JWT_ISSUER:-EmployeeAPI}
+      - JwtSettings__Audience=${JWT_AUDIENCE:-EmployeeAPI}
+    ports:
+      - "8080:8080"
+    networks:
+      - employee-network
 
 volumes:
   postgres_data:
+
+networks:
+  employee-network:
+    driver: bridge

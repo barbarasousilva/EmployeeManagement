@@ -8,9 +8,9 @@ namespace EmployeeManagement.Application.UseCases;
 public class DeleteEmployeeUseCase
 {
     private readonly IEmployeeRepository _repository;
-    private readonly ILogger<UpdateEmployeeUseCase> _logger;
+    private readonly ILogger<DeleteEmployeeUseCase> _logger;
 
-    public DeleteEmployeeUseCase(IEmployeeRepository repository, ILogger<UpdateEmployeeUseCase> logger)
+    public DeleteEmployeeUseCase(IEmployeeRepository repository, ILogger<DeleteEmployeeUseCase> logger)
     {
         _repository = repository;
         _logger = logger;
