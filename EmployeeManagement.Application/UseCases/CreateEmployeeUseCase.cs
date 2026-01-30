@@ -5,6 +5,7 @@ using EmployeeManagement.Domain.Exceptions;
 using EmployeeManagement.Domain.Repositories;
 using EmployeeManagement.Domain.Services;
 using EmployeeManagement.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EmployeeManagement.Application.UseCases;
 
@@ -12,17 +13,23 @@ public class CreateEmployeeUseCase
 {
     private readonly IEmployeeRepository _repository;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ILogger<CreateEmployeeUseCase> _logger;
 
-    public CreateEmployeeUseCase(IEmployeeRepository repository, IPasswordHasher passwordHasher)
+    public CreateEmployeeUseCase(IEmployeeRepository repository, IPasswordHasher passwordHasher, ILogger<CreateEmployeeUseCase> logger)
     {
         _repository = repository;
         _passwordHasher = passwordHasher;
+        _logger = logger;
+
     }
 
     public async Task<CreateEmployeeOutput> ExecuteAsync(CreateEmployeeInput input, ERole currentUserRole)
     {
+        _logger.LogInformation("Iniciando tentativa de criação de funcionário. Solicitante Role: {UserRole}, Alvo Role: {TargetRole}", currentUserRole, input.Role);
+        
         if (input.Role > currentUserRole)
         {
+            _logger.LogWarning("Tentativa de criação BLOQUEADA por hierarquia. Solicitante: {UserRole}, Alvo: {TargetRole}", currentUserRole, input.Role);
             throw new BusinessException($"Permissão insuficiente: Um perfil {currentUserRole} não pode criar um perfil {input.Role}.");
         }
 
@@ -59,6 +66,7 @@ public class CreateEmployeeUseCase
         );
 
         await _repository.CreateAsync(employee);
+        _logger.LogInformation("Funcionário criado com sucesso! ID: {Id}, Email: {Email}", employee.Id, employee.Email.Address);
 
         return new CreateEmployeeOutput
         {

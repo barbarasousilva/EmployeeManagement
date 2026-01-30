@@ -19,18 +19,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginInput input)
     {
-        try
-        {
             var output = await _loginUseCase.ExecuteAsync(input);
             return Ok(output);
-        }
-        catch (BusinessException ex)
-        {
-            return Unauthorized(new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = "Erro interno no servidor.", details = ex.Message });
-        }
     }
 }

@@ -1,16 +1,19 @@
 ﻿using EmployeeManagement.Domain.Enums;
 using EmployeeManagement.Domain.Exceptions;
 using EmployeeManagement.Domain.Repositories;
+using Microsoft.Extensions.Logging;
 
 namespace EmployeeManagement.Application.UseCases;
 
 public class DeleteEmployeeUseCase
 {
     private readonly IEmployeeRepository _repository;
+    private readonly ILogger<UpdateEmployeeUseCase> _logger;
 
-    public DeleteEmployeeUseCase(IEmployeeRepository repository)
+    public DeleteEmployeeUseCase(IEmployeeRepository repository, ILogger<UpdateEmployeeUseCase> logger)
     {
         _repository = repository;
+        _logger = logger;
     }
 
     public async Task ExecuteAsync(Guid id, ERole currentUserRole)
@@ -22,9 +25,11 @@ public class DeleteEmployeeUseCase
         }
         if (employee.Role > currentUserRole)
         {
+            _logger.LogWarning("Tentativa de EXCLUSÃO negada: {UserRole} tentou deletar {TargetRole}", currentUserRole, employee.Role);
             throw new BusinessException($"Permissão insuficiente: Um perfil {currentUserRole} não pode excluir um perfil {employee.Role}.");
         }
 
         await _repository.DeleteAsync(id);
+        _logger.LogInformation("Funcionário {Id} ({Role}) EXCLUÍDO por {UserRole}", id, employee.Role, currentUserRole);
     }
 }

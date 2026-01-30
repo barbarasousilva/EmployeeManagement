@@ -3,16 +3,19 @@ using EmployeeManagement.Domain.Enums;
 using EmployeeManagement.Domain.Exceptions;
 using EmployeeManagement.Domain.Repositories;
 using EmployeeManagement.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EmployeeManagement.Application.UseCases;
 
 public class UpdateEmployeeUseCase
 {
     private readonly IEmployeeRepository _repository;
+    private readonly ILogger<UpdateEmployeeUseCase> _logger;
 
-    public UpdateEmployeeUseCase(IEmployeeRepository repository)
+    public UpdateEmployeeUseCase(IEmployeeRepository repository, ILogger<UpdateEmployeeUseCase> logger)
     {
         _repository = repository;
+        _logger = logger;
     }
 
     public async Task ExecuteAsync(UpdateEmployeeInput input, ERole currentUserRole)
@@ -23,8 +26,15 @@ public class UpdateEmployeeUseCase
             throw new BusinessException("Funcionário não encontrado.");
         }
 
+        if (employee.Role > currentUserRole)
+        {
+            _logger.LogWarning("Tentativa de edição negada: {UserRole} tentou editar superior {TargetRole}", currentUserRole, employee.Role);
+            throw new BusinessException("Você não tem permissão para editar um funcionário de nível superior.");
+        }
+
         if (input.Role > currentUserRole)
         {
+            _logger.LogWarning("Tentativa de edição negada: {UserRole} tentou editar {TargetRole}", currentUserRole, employee.Role);
             throw new BusinessException($"Permissão insuficiente: Um perfil {currentUserRole} não pode promover alguém para {input.Role}.");
         }
 
@@ -34,6 +44,7 @@ public class UpdateEmployeeUseCase
             if (docExists)
                 throw new BusinessException("Já existe outro funcionário com este CPF.");
         }
+
         var email = new Email(input.Email);
         var docNumber = new DocNumber(input.DocNumber);
 
@@ -50,7 +61,7 @@ public class UpdateEmployeeUseCase
             phones
         );
 
-        // 5. Salva
         await _repository.UpdateAsync(employee);
+        _logger.LogInformation("Funcionário {Id} atualizado por {UserRole}", input.Id, currentUserRole);
     }
 }
