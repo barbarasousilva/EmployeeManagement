@@ -173,4 +173,14 @@ public class EmployeeRepository : IEmployeeRepository
         var rowsAffected = await db.ExecuteAsync("DELETE FROM Employees WHERE Id = @Id", new { Id = id });
         return rowsAffected > 0;
     }
+
+    public async Task<Employee?> GetByEmailAsync(string email)
+    {
+        using var db = _dbConnectionFactory.CreateConnection();
+        var sql = "SELECT * FROM Employees WHERE Email = @Email";
+
+        var employee = await db.QuerySingleOrDefaultAsync<Employee>(sql, new { Email = email });
+
+        return employee;
+    }
 }

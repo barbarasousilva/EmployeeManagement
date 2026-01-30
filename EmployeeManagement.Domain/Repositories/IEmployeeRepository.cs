@@ -10,4 +10,5 @@ public interface IEmployeeRepository
     Task<IEnumerable<Employee>> GetAllAsync();
     Task UpdateAsync(Employee employee);
     Task<bool> DeleteAsync(Guid id);
+    Task<Employee?> GetByEmailAsync(string email);
 }
