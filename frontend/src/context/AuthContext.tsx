@@ -1,7 +1,7 @@
 import { createContext, useState, useEffect, ReactNode, useContext } from 'react';
 import api from '../services/api';
 import type { LoginRequest, LoginResponse } from '../types';
-import { toast } from 'react-toastify'; // Alerta bonito
+import { toast } from 'react-toastify';
 
 interface AuthContextData {
     isAuthenticated: boolean;

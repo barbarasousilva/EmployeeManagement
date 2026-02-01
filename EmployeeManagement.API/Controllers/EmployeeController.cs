@@ -55,7 +55,7 @@ public class EmployeesController : ControllerBase
         var employee = await _repository.GetByIdAsync(id);
 
         if (employee == null) return NotFound();
-        return Ok(employee);
+        return Ok(new EmployeeOutput(employee));
     }
 
     [HttpGet]
