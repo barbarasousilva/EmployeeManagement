@@ -109,9 +109,35 @@ public class EmployeeRepository : IEmployeeRepository
     {
         using var db = _dbConnectionFactory.CreateConnection();
 
-        var sql = "SELECT * FROM Employees";
+        var sql = @"
+        SELECT e.*, p.PhoneNumber
+        FROM Employees e
+        LEFT JOIN EmployeePhones p ON e.Id = p.EmployeeId
+    ";
 
-        return await db.QueryAsync<Employee>(sql);
+        var employeeDictionary = new Dictionary<Guid, Employee>();
+
+        var employees = await db.QueryAsync<Employee, string, Employee>(
+            sql,
+            (employee, phoneNumber) =>
+            {
+                if (!employeeDictionary.TryGetValue(employee.Id, out var currentEmployee))
+                {
+                    currentEmployee = employee;
+                    employeeDictionary.Add(currentEmployee.Id, currentEmployee);
+                }
+
+                if (!string.IsNullOrEmpty(phoneNumber))
+                {
+                    currentEmployee.AddPhone(new Phone(phoneNumber));
+                }
+
+                return currentEmployee;
+            },
+            splitOn: "PhoneNumber"
+        );
+
+        return employeeDictionary.Values;
     }
 
     public async Task UpdateAsync(Employee employee)
@@ -150,11 +176,7 @@ public class EmployeeRepository : IEmployeeRepository
             var sqlPhone = @"INSERT INTO EmployeePhones (EmployeeId, PhoneNumber) VALUES (@EmployeeId, @PhoneNumber)";
             foreach (var phone in employee.Phones)
             {
-                await db.ExecuteAsync(sqlPhone, new
-                {
-                    EmployeeId = employee.Id,
-                    PhoneNumber = phone.Number
-                }, transaction);
+                await db.ExecuteAsync(sqlPhone, new { EmployeeId = employee.Id, PhoneNumber = phone.Number }, transaction);
             }
 
             transaction.Commit();

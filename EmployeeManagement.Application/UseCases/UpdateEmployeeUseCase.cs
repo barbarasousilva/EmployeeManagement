@@ -21,33 +21,33 @@ public class UpdateEmployeeUseCase
     public async Task ExecuteAsync(UpdateEmployeeInput input, ERole currentUserRole)
     {
         var employee = await _repository.GetByIdAsync(input.Id);
+
         if (employee == null)
         {
-            throw new BusinessException("Funcionário não encontrado.");
+            throw new KeyNotFoundException("Colaborador não encontrado.");
         }
 
         if (employee.Role > currentUserRole)
         {
             _logger.LogWarning("Tentativa de edição negada: {UserRole} tentou editar superior {TargetRole}", currentUserRole, employee.Role);
-            throw new BusinessException("Você não tem permissão para editar um funcionário de nível superior.");
+            throw new UnauthorizedAccessException("ACESSO NEGADO: Você não tem permissão para editar um colaborador de nível superior.");
         }
 
         if (input.Role > currentUserRole)
         {
             _logger.LogWarning("Tentativa de edição negada: {UserRole} tentou editar {TargetRole}", currentUserRole, employee.Role);
-            throw new BusinessException($"Permissão insuficiente: Um perfil {currentUserRole} não pode promover alguém para {input.Role}.");
+            throw new UnauthorizedAccessException($"ACESSO NEGADO: Um perfil {currentUserRole} não pode promover alguém para {input.Role}.");
         }
 
         if (input.DocNumber != employee.DocNumber.Value)
         {
             var docExists = await _repository.ExistsAsync(input.DocNumber);
             if (docExists)
-                throw new BusinessException("Já existe outro funcionário com este CPF.");
+                throw new BusinessException("Já existe outro colaborador com este CPF.");
         }
 
         var email = new Email(input.Email);
         var docNumber = new DocNumber(input.DocNumber);
-
         var phones = input.Phones.Select(p => new Phone(p)).ToList();
 
         employee.Update(
@@ -62,6 +62,6 @@ public class UpdateEmployeeUseCase
         );
 
         await _repository.UpdateAsync(employee);
-        _logger.LogInformation("Funcionário {Id} atualizado por {UserRole}", input.Id, currentUserRole);
+        _logger.LogInformation("Colaborador {Id} atualizado por {UserRole}", input.Id, currentUserRole);
     }
 }

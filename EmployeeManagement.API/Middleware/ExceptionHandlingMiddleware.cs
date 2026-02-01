@@ -31,18 +31,41 @@ public class ExceptionHandlingMiddleware
         var code = HttpStatusCode.InternalServerError;
         var message = "Ocorreu um erro interno no servidor.";
 
-        if (exception is BusinessException)
+        switch (exception)
         {
-            code = HttpStatusCode.BadRequest;
-            message = exception.Message;
-            Log.Warning("Regra de negócio violada: {Message}", message);
-        }
-        else
-        {
-            Log.Error(exception, "ERRO NÃO TRATADO detectado pelo Middleware.");
+            case BusinessException businessEx:
+                code = HttpStatusCode.BadRequest;
+                message = businessEx.Message;
+                Log.Warning("Regra de Negócio: {Message}", message);
+                break;
+
+            case KeyNotFoundException:
+                code = HttpStatusCode.NotFound;
+                message = "O registro solicitado não foi encontrado.";
+                Log.Warning("Não Encontrado: {Message}", exception.Message);
+                break;
+
+            case UnauthorizedAccessException:
+                code = HttpStatusCode.Forbidden;
+                message = "Acesso Negado: Você não tem permissão para realizar esta ação.";
+                Log.Warning("Acesso Negado: {Message}", exception.Message);
+                break;
+
+            case ArgumentException argEx:
+                code = HttpStatusCode.BadRequest;
+                message = argEx.Message;
+                Log.Warning("Argumento Inválido: {Message}", message);
+                break;
+
+            default:
+                Log.Error(exception, "ERRO CRÍTICO NÃO TRATADO");
+                message = "Erro interno. Contate o suporte.";
+                break;
         }
 
-        var result = JsonSerializer.Serialize(new { message });
+
+        var result = JsonSerializer.Serialize(new { Message = message });
+
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = (int)code;
 

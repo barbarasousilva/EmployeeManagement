@@ -49,7 +49,7 @@ public class CreateEmployeeUseCaseTests
         };
 
         await _useCase.Invoking(x => x.ExecuteAsync(input, currentUserRole))
-            .Should().ThrowAsync<BusinessException>()
+            .Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("*não pode criar um perfil*");
 
         _repositoryMock.Verify(x => x.CreateAsync(It.IsAny<Employee>()), Times.Never);
@@ -74,7 +74,7 @@ public class CreateEmployeeUseCaseTests
 
         await _useCase.Invoking(x => x.ExecuteAsync(input, currentUserRole))
             .Should().ThrowAsync<BusinessException>()
-            .WithMessage("*Já existe um funcionário cadastrado com este número de documento*");
+            .WithMessage("*Já existe um colaborador cadastrado com este número de documento*");
 
         _repositoryMock.Verify(x => x.CreateAsync(It.IsAny<Employee>()), Times.Never);
     }
@@ -99,7 +99,7 @@ public class CreateEmployeeUseCaseTests
             .WithMessage("*obrigatório informar pelo menos um número de telefone*");
     }
 
-    [Fact(DisplayName = "Deve CRIAR funcionário com sucesso quando todas as regras forem atendidas")]
+    [Fact(DisplayName = "Deve CRIAR colaborador com sucesso quando todas as regras forem atendidas")]
     public async Task ExecuteAsync_ShouldCreateEmployee_WhenDataIsValid()
     {
         var currentUserRole = ERole.Director;

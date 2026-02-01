@@ -57,7 +57,7 @@ public class Employee : Entity
 
         var age = DateTime.Now.Year - birthDate.Year;
         if (birthDate > DateTime.Now.AddYears(-age)) age--;
-        if (age < 18) throw new Exception("O funcionário deve ser maior de idade.");
+        if (age < 18) throw new Exception("O colaborador deve ser maior de idade.");
     }
 
     public void AddPhone(Phone phone)

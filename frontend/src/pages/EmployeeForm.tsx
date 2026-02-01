@@ -1,77 +1,79 @@
-import React from 'react';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box, Button, Container, Paper, TextField, Typography,
-    MenuItem, Grid, CircularProgress
+    MenuItem, Grid, IconButton
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
+import DeleteIcon from '@mui/icons-material/Delete';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import api from '../services/api';
 import { toast } from 'react-toastify';
-import type { User, CreateEmployeeDTO } from '../types';
 
 export default function EmployeeForm() {
-    const navigate = useNavigate();
     const { id } = useParams();
+    const navigate = useNavigate();
     const isEditing = !!id;
-
     const [loading, setLoading] = useState(false);
-    const [managers, setManagers] = useState<User[]>([]);
+    const [managers, setManagers] = useState<{ id: string; firstName: string; lastName: string }[]>([]);
 
-    const [formData, setFormData] = useState<CreateEmployeeDTO>({
+    const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
         email: '',
         docNumber: '',
         birthDate: '',
         role: 1,
+        managerId: '',
         password: '',
-        phones: [''],
-        managerId: ''
+        phones: ['']
     });
 
     useEffect(() => {
         loadManagers();
         if (isEditing) {
-            loadEmployeeData();
+            loadEmployee();
         }
     }, [id]);
 
     const loadManagers = async () => {
         try {
-            const response = await api.get<User[]>('/employees');
-            const validManagers = response.data.filter(u =>
-                (u.role === 2 || u.role === 3) && u.id !== id
-            );
+            const { data } = await api.get('/employees');
+            const validManagers = id ? data.filter((m: any) => m.id !== id) : data;
             setManagers(validManagers);
         } catch (error) {
-            console.error('Erro ao carregar gerentes', error);
+            console.error(error);
         }
     };
 
-    const loadEmployeeData = async () => {
-        setLoading(true);
+    const loadEmployee = async () => {
         try {
-            const response = await api.get(`/employees/${id}`);
-            const data = response.data;
+            const { data } = await api.get(`/employees/${id}`);
+
+            let loadedPhones = [''];
+            if (data.phones && Array.isArray(data.phones) && data.phones.length > 0) {
+                loadedPhones = data.phones.map((p: any) => {
+                    if (typeof p === 'string') return p;
+                    if (typeof p === 'object' && p !== null) {
+                        return p.number || p.Number || p.value || '';
+                    }
+                    return '';
+                });
+            }
+            if (loadedPhones.length === 0) loadedPhones = [''];
 
             setFormData({
-                firstName: data.firstName,
-                lastName: data.lastName,
-                email: data.email || '',
-                docNumber: data.docNumber || '',
+                firstName: data.firstName || '',
+                lastName: data.lastName || '',
+                email: data.email?.address || data.email || '',
+                docNumber: data.docNumber?.value || data.docNumber || '',
                 birthDate: data.birthDate ? data.birthDate.split('T')[0] : '',
                 role: data.role,
+                managerId: data.managerId || '',
                 password: '',
-                phones: data.phones && data.phones.length > 0
-                    ? [data.phones[0]]
-                    : [''],
-                managerId: data.managerId || ''
+                phones: loadedPhones
             });
         } catch (error) {
-            toast.error('Erro ao carregar dados.');
             navigate('/dashboard');
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -79,20 +81,49 @@ export default function EmployeeForm() {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
+    const handlePhoneChange = (index: number, value: string) => {
+        const newPhones = [...formData.phones];
+        newPhones[index] = value;
+        setFormData({ ...formData, phones: newPhones });
+    };
+
+    const addPhoneField = () => {
+        setFormData({ ...formData, phones: [...formData.phones, ''] });
+    };
+
+    const removePhoneField = (index: number) => {
+        if (formData.phones.length === 1) {
+            const newPhones = [...formData.phones];
+            newPhones[0] = '';
+            setFormData({ ...formData, phones: newPhones });
+            return;
+        }
+        const newPhones = formData.phones.filter((_, i) => i !== index);
+        setFormData({ ...formData, phones: newPhones });
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
+
+        const validPhones = formData.phones.filter(p => p.trim() !== '');
+
+        if (validPhones.length === 0) {
+            toast.warning("Adicione pelo menos um telefone.");
+            setLoading(false);
+            return;
+        }
+
+        const payload = {
+            id: isEditing ? id : undefined,
+            ...formData,
+            phones: validPhones,
+            managerId: formData.managerId === '' ? null : formData.managerId
+        };
+
+        if (isEditing && !payload.password) delete (payload as any).password;
+
         try {
-            const payload = {
-                ...formData,
-                phones: [formData.phones[0]],
-                managerId: formData.managerId === '' ? null : formData.managerId
-            };
-
-            if (isEditing && !payload.password) {
-                delete (payload as any).password;
-            }
-
             if (isEditing) {
                 await api.put(`/employees/${id}`, payload);
                 toast.success('Atualizado com sucesso!');
@@ -100,12 +131,9 @@ export default function EmployeeForm() {
                 await api.post('/employees', payload);
                 toast.success('Criado com sucesso!');
             }
-
             navigate('/dashboard');
-        } catch (error: any) {
+        } catch (error) {
             console.error(error);
-            const msg = error.response?.data?.Message || 'Erro ao salvar. Verifique os dados.';
-            toast.error(msg);
         } finally {
             setLoading(false);
         }
@@ -114,84 +142,113 @@ export default function EmployeeForm() {
     return (
         <Container maxWidth="md" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
-                <Typography variant="h5" gutterBottom>
-                    {isEditing ? 'Editar Funcion\u00E1rio' : 'Novo Funcion\u00E1rio'}
+                <Typography variant="h5" mb={3}>
+                    {isEditing ? 'Editar Colaborador' : 'Novo Colaborador'}
                 </Typography>
-
-                <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2 }}>
+                <Box component="form" onSubmit={handleSubmit}>
                     <Grid container spacing={2}>
+
+                        {/* --- DADOS PESSOAIS --- */}
                         <Grid item xs={12} sm={6}>
                             <TextField fullWidth required label="Nome" name="firstName" value={formData.firstName} onChange={handleChange} />
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField fullWidth required label="Sobrenome" name="lastName" value={formData.lastName} onChange={handleChange} />
                         </Grid>
-
-                        <Grid item xs={12} sm={6}>
-                            <TextField fullWidth required type="email" label="Email" name="email" value={formData.email} onChange={handleChange} />
+                        <Grid item xs={12}>
+                            <TextField fullWidth required label="Email" type="email" name="email" value={formData.email} onChange={handleChange} />
                         </Grid>
-
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                required={!isEditing}
-                                type="password"
-                                label={isEditing ? "Nova Senha (Opcional)" : "Senha Inicial"}
-                                name="password"
-                                value={formData.password}
-                                onChange={handleChange}
-                                helperText={isEditing ? "Deixe em branco para manter a atual" : ""}
-                            />
+                        <Grid item xs={12} sm={4}>
+                            <TextField fullWidth label={isEditing ? "Nova Senha (Opcional)" : "Senha Inicial"} name="password" type="password" value={formData.password} onChange={handleChange} />
                         </Grid>
-
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                required
-                                label="CPF"
-                                name="docNumber"
-                                value={formData.docNumber}
-                                onChange={handleChange}
-                                disabled={isEditing}
-                            />
+                        <Grid item xs={12} sm={4}>
+                            <TextField fullWidth required label="CPF" name="docNumber" value={formData.docNumber} onChange={handleChange} />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField fullWidth required type="date" label="Data de Nascimento" name="birthDate" InputLabelProps={{ shrink: true }} value={formData.birthDate} onChange={handleChange} />
+                        <Grid item xs={12} sm={4}>
+                            <TextField fullWidth required label="Data de Nascimento" type="date" name="birthDate" InputLabelProps={{ shrink: true }} value={formData.birthDate} onChange={handleChange} />
                         </Grid>
 
                         <Grid item xs={12}>
-                            <TextField
-                                fullWidth required label="Telefone"
-                                value={formData.phones[0]}
-                                onChange={(e) => setFormData({ ...formData, phones: [e.target.value] })}
-                            />
+                            <Box sx={{ my: 2, borderBottom: '1px solid #e0e0e0' }} />
                         </Grid>
 
-                        <Grid item xs={12} sm={6}>
-                            <TextField select fullWidth required label="Cargo" name="role" value={formData.role} onChange={handleChange}>
-                                <MenuItem value={1}>Funcion&#225;rio</MenuItem>
-                                <MenuItem value={2}>Gerente</MenuItem>
-                                <MenuItem value={3}>Diretor</MenuItem>
-                            </TextField>
+                        <Grid item xs={12} md={6}>
+                            {formData.phones.map((phone, index) => (
+                                <Grid container spacing={1} key={index} sx={{ mb: 1 }}>
+                                    <Grid item xs={10}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            required
+                                            label="Telefone"
+                                            placeholder="(11) 99999-9999"
+                                            value={phone}
+                                            onChange={(e) => handlePhoneChange(index, e.target.value)}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={2}>
+                                        <IconButton onClick={() => removePhoneField(index)} color="error" size="small">
+                                            <DeleteIcon />
+                                        </IconButton>
+                                    </Grid>
+                                </Grid>
+                            ))}
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                onClick={addPhoneField}
+                                startIcon={<AddCircleOutlineIcon />}
+                                sx={{ mt: 1 }}
+                            >
+                                Adicionar
+                            </Button>
                         </Grid>
 
-                        <Grid item xs={12} sm={6}>
-                            <TextField select fullWidth label="Gestor Imediato" name="managerId" value={formData.managerId} onChange={handleChange} helperText="Opcional">
-                                <MenuItem value=""><em>Nenhum</em></MenuItem>
-                                {managers.map((m) => (
-                                    <MenuItem key={m.id} value={m.id}>
-                                        {m.firstName} {m.lastName}
-                                    </MenuItem>
-                                ))}
-                            </TextField>
+                        <Grid item xs={12} md={6}>
+                            <Grid container spacing={2}>
+                                <Grid item xs={12}>
+                                    <TextField
+                                        select
+                                        fullWidth
+                                        label="Cargo"
+                                        name="role"
+                                        value={formData.role}
+                                        onChange={handleChange}
+                                        size="small"
+                                    >
+                                        <MenuItem value={1}>Analista</MenuItem>
+                                        <MenuItem value={2}>Gerente</MenuItem>
+                                        <MenuItem value={3}>Diretor</MenuItem>
+                                    </TextField>
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <TextField
+                                        select
+                                        fullWidth
+                                        label="Gestor (Opcional)"
+                                        name="managerId"
+                                        value={formData.managerId}
+                                        onChange={handleChange}
+                                        size="small"
+                                        sx={{ minWidth: '200px' }}
+                                    >
+                                        <MenuItem value="">
+                                            <em>Nenhum</em>
+                                        </MenuItem>
+                                        {managers.map((manager) => (
+                                            <MenuItem key={manager.id} value={manager.id}>
+                                                {manager.firstName} {manager.lastName}
+                                            </MenuItem>
+                                        ))}
+                                    </TextField>
+                                </Grid>
+                            </Grid>
                         </Grid>
+
                     </Grid>
-
-                    <Box sx={{ mt: 3, display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
-                        <Button variant="outlined" onClick={() => navigate('/dashboard')}>Cancelar</Button>
-                        <Button type="submit" variant="contained" disabled={loading}>
-                            {loading ? <CircularProgress size={24} /> : 'Salvar'}
-                        </Button>
+                    <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+                        <Button onClick={() => navigate('/dashboard')}>Cancelar</Button>
+                        <Button type="submit" variant="contained" disabled={loading}>Salvar</Button>
                     </Box>
                 </Box>
             </Paper>

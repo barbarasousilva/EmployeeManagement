@@ -35,10 +35,10 @@ public class UpdateEmployeeUseCaseTests
 
         _repositoryMock.Setup(x => x.GetByIdAsync(targetId)).ReturnsAsync(existingEmployee);
 
-        var input = new UpdateEmployeeInput { Id = targetId, Role = ERole.Director }; 
+        var input = new UpdateEmployeeInput { Id = targetId, Role = ERole.Director };
 
         await _useCase.Invoking(x => x.ExecuteAsync(input, currentUserRole))
-            .Should().ThrowAsync<BusinessException>()
+            .Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("*nível superior*");
     }
 
@@ -64,7 +64,7 @@ public class UpdateEmployeeUseCaseTests
         };
 
         await _useCase.Invoking(x => x.ExecuteAsync(input, currentUserRole))
-            .Should().ThrowAsync<BusinessException>()
+            .Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("*não pode promover alguém para*");
     }
 

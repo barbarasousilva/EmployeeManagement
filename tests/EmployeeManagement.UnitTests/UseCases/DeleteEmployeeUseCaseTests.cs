@@ -1,7 +1,6 @@
 ﻿using EmployeeManagement.Application.UseCases;
 using EmployeeManagement.Domain.Entities;
 using EmployeeManagement.Domain.Enums;
-using EmployeeManagement.Domain.Exceptions;
 using EmployeeManagement.Domain.Repositories;
 using EmployeeManagement.Domain.ValueObjects;
 using FluentAssertions;
@@ -35,7 +34,7 @@ public class DeleteEmployeeUseCaseTests
         _repositoryMock.Setup(x => x.GetByIdAsync(targetId)).ReturnsAsync(targetEmployee);
 
         await _useCase.Invoking(x => x.ExecuteAsync(targetId, currentUserRole))
-            .Should().ThrowAsync<BusinessException>()
+            .Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("*não pode excluir um perfil*");
 
         _repositoryMock.Verify(x => x.DeleteAsync(It.IsAny<Guid>()), Times.Never);

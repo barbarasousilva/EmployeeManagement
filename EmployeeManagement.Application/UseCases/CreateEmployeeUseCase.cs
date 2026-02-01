@@ -20,23 +20,31 @@ public class CreateEmployeeUseCase
         _repository = repository;
         _passwordHasher = passwordHasher;
         _logger = logger;
-
     }
 
     public async Task<CreateEmployeeOutput> ExecuteAsync(CreateEmployeeInput input, ERole currentUserRole)
     {
-        _logger.LogInformation("Iniciando tentativa de criação de funcionário. Solicitante Role: {UserRole}, Alvo Role: {TargetRole}", currentUserRole, input.Role);
-        
+        _logger.LogInformation("Iniciando tentativa de criação de colaborador. Solicitante Role: {UserRole}, Alvo Role: {TargetRole}", currentUserRole, input.Role);
+
         if (input.Role > currentUserRole)
         {
             _logger.LogWarning("Tentativa de criação BLOQUEADA por hierarquia. Solicitante: {UserRole}, Alvo: {TargetRole}", currentUserRole, input.Role);
-            throw new BusinessException($"Permissão insuficiente: Um perfil {currentUserRole} não pode criar um perfil {input.Role}.");
+            throw new UnauthorizedAccessException($"ACESSO NEGADO: Um perfil {currentUserRole} não pode criar um perfil {input.Role}.");
+        }
+
+        var today = DateTime.Today;
+        var age = today.Year - input.BirthDate.Year;
+        if (input.BirthDate.Date > today.AddYears(-age)) age--;
+
+        if (age < 18)
+        {
+            throw new BusinessException("O colaborador deve ser maior de idade (18+).");
         }
 
         var docExists = await _repository.ExistsAsync(input.DocNumber);
         if (docExists)
         {
-            throw new BusinessException("Já existe um funcionário cadastrado com este número de documento (CPF).");
+            throw new BusinessException("Já existe um colaborador cadastrado com este número de documento (CPF).");
         }
 
         if (input.Phones == null || !input.Phones.Any())
@@ -49,7 +57,6 @@ public class CreateEmployeeUseCase
         }
 
         var passwordHash = _passwordHasher.Hash(input.Password);
-
         var email = new Email(input.Email);
         var docNumber = new DocNumber(input.DocNumber);
 
@@ -66,7 +73,7 @@ public class CreateEmployeeUseCase
         );
 
         await _repository.CreateAsync(employee);
-        _logger.LogInformation("Funcionário criado com sucesso! ID: {Id}, Email: {Email}", employee.Id, employee.Email.Address);
+        _logger.LogInformation("Colaborador criado com sucesso! ID: {Id}, Email: {Email}", employee.Id, employee.Email.Address);
 
         return new CreateEmployeeOutput
         {

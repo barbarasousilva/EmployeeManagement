@@ -19,17 +19,19 @@ public class DeleteEmployeeUseCase
     public async Task ExecuteAsync(Guid id, ERole currentUserRole)
     {
         var employee = await _repository.GetByIdAsync(id);
+
         if (employee == null)
         {
-            throw new BusinessException("Funcionário não encontrado.");
+            throw new KeyNotFoundException("Colaborador não encontrado.");
         }
+
         if (employee.Role > currentUserRole)
         {
             _logger.LogWarning("Tentativa de EXCLUSÃO negada: {UserRole} tentou deletar {TargetRole}", currentUserRole, employee.Role);
-            throw new BusinessException($"Permissão insuficiente: Um perfil {currentUserRole} não pode excluir um perfil {employee.Role}.");
+            throw new UnauthorizedAccessException($"ACESSO NEGADO: Um perfil {currentUserRole} não pode excluir um perfil {employee.Role}.");
         }
 
         await _repository.DeleteAsync(id);
-        _logger.LogInformation("Funcionário {Id} ({Role}) EXCLUÍDO por {UserRole}", id, employee.Role, currentUserRole);
+        _logger.LogInformation("Colaborador {Id} ({Role}) EXCLUÍDO por {UserRole}", id, employee.Role, currentUserRole);
     }
 }

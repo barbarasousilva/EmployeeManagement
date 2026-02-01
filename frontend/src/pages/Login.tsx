@@ -68,7 +68,7 @@ export default function Login() {
                             required
                             fullWidth
                             id="email"
-                            label="Endere\u00E7o de Email"
+                            label="Digite seu Email"
                             name="email"
                             autoComplete="email"
                             autoFocus

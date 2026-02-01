@@ -12,7 +12,6 @@ namespace EmployeeManagement.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-
 public class EmployeesController : ControllerBase
 {
     private readonly CreateEmployeeUseCase _createEmployeeUseCase;
@@ -43,10 +42,9 @@ public class EmployeesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateEmployeeInput input)
     {
-
-            var currentUserRole = GetLoggedUserRole();
-            var output = await _createEmployeeUseCase.ExecuteAsync(input, currentUserRole);
-            return CreatedAtAction(nameof(GetById), new { id = output.Id }, output);
+        var currentUserRole = GetLoggedUserRole();
+        var output = await _createEmployeeUseCase.ExecuteAsync(input, currentUserRole);
+        return CreatedAtAction(nameof(GetById), new { id = output.Id }, output);
     }
 
     [HttpGet("{id}")]
@@ -68,22 +66,20 @@ public class EmployeesController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateEmployeeInput input)
     {
-            if (id != input.Id) return BadRequest(new { message = "O ID da URL difere do ID do corpo da requisição." });
+        if (id != input.Id) return BadRequest(new { message = "O ID da URL difere do ID do corpo da requisição." });
 
-            var currentUserRole = GetLoggedUserRole();
+        var currentUserRole = GetLoggedUserRole();
 
-            await _updateEmployeeUseCase.ExecuteAsync(input, currentUserRole);
-            return NoContent();
-
+        await _updateEmployeeUseCase.ExecuteAsync(input, currentUserRole);
+        return NoContent();
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-            var currentUserRole = GetLoggedUserRole();
+        var currentUserRole = GetLoggedUserRole();
 
-            await _deleteEmployeeUseCase.ExecuteAsync(id, currentUserRole);
-            return NoContent();
-
+        await _deleteEmployeeUseCase.ExecuteAsync(id, currentUserRole);
+        return NoContent();
     }
 }

@@ -53,11 +53,10 @@ export default function Dashboard() {
         if (!deleteId) return;
         try {
             await api.delete(`/employees/${deleteId}`);
-            toast.success('Funcion\u00E1rio removido!');
+            toast.success('Colaborador removido!');
             loadEmployees();
         } catch (error: any) {
-            const msg = error.response?.data?.Message || 'Erro ao deletar.';
-            toast.error(msg);
+            console.error("Erro ao excluir:", error);
         } finally {
             setDeleteId(null);
         }
@@ -80,11 +79,29 @@ export default function Dashboard() {
             }
         },
         {
+            field: 'docNumber',
+            headerName: 'CPF',
+            width: 140,
+            valueGetter: (value: any, row: any) => {
+                return row.docNumber?.value || row.docNumber || '';
+            }
+        },
+        {
+            field: 'phones',
+            headerName: 'Telefones',
+            flex: 2,
+            sortable: false,
+            valueGetter: (value: any, row: any) => {
+                if (!row.phones || !Array.isArray(row.phones)) return '';
+                return row.phones.map((p: any) => p.number || p.Number || p).join('/ ');
+            }
+        },
+        {
             field: 'role',
             headerName: 'Cargo',
-            flex: 1,
+            width: 130,
             renderCell: (params) => {
-                const roles: { [key: number]: string } = { 1: 'Funcion\u00E1rio', 2: 'Gerente', 3: 'Diretor' };
+                const roles: { [key: number]: string } = { 1: 'Analista', 2: 'Gerente', 3: 'Diretor' };
                 const colors: { [key: number]: "default" | "info" | "warning" | "error" } = { 1: 'info', 2: 'warning', 3: 'error' };
                 return <Chip label={roles[params.value] || 'Desconhecido'} color={colors[params.value] || 'default'} size="small" />;
             }
@@ -92,7 +109,7 @@ export default function Dashboard() {
         {
             field: 'actions',
             headerName: 'A\u00E7\u00F5es',
-            width: 120,
+            width: 100,
             sortable: false,
             renderCell: (params: GridRenderCellParams) => (
                 <Box>
@@ -109,11 +126,11 @@ export default function Dashboard() {
     ];
 
     return (
-        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Paper sx={{ p: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="h4" component="h1">Funcion&#225;rios</Typography>
+                    <Typography variant="h4" component="h1">Colaboradores</Typography>
 
                     <Box sx={{ gap: 2, display: 'flex' }}>
                         <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/employee/new')}>
@@ -125,12 +142,13 @@ export default function Dashboard() {
                     </Box>
                 </Box>
 
-                <Box sx={{ height: 400, width: '100%' }}>
+                <Box sx={{ width: '100%' }}>
                     <DataGrid
                         rows={employees}
                         columns={columns}
                         loading={loading}
-                        initialState={{ pagination: { paginationModel: { pageSize: 5 } } }}
+                        autoHeight
+                        initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
                         pageSizeOptions={[5, 10, 25]}
                         disableRowSelectionOnClick
                     />
@@ -138,10 +156,10 @@ export default function Dashboard() {
             </Paper>
 
             <Dialog open={!!deleteId} onClose={() => setDeleteId(null)}>
-                <DialogTitle>Confirmar Exclus&#227;o</DialogTitle>
+                <DialogTitle>Confirmar Exclusão</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Tem certeza? Essa a&#231;&#227;o n&#227;o pode ser desfeita.
+                        Tem certeza? Essa ação não pode ser desfeita.
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
