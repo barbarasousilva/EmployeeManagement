@@ -53,7 +53,6 @@ public class DeleteEmployeeUseCaseTests
 
         await _useCase.ExecuteAsync(targetId, currentUserRole);
 
-        // Assert
         _repositoryMock.Verify(x => x.DeleteAsync(targetId), Times.Once);
     }
 }

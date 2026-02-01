@@ -1,7 +1,7 @@
 ﻿using Xunit;
 using EmployeeManagement.Domain.Entities;
 using EmployeeManagement.Domain.ValueObjects;
-using EmployeeManagement.UnitTests.Builders; // Importando o Builder
+using EmployeeManagement.UnitTests.Builders;
 using FluentAssertions;
 
 namespace EmployeeManagement.UnitTests.Domain.Entities;
@@ -15,7 +15,7 @@ public class EmployeeTests
         var employee = EmployeeBuilder.New().Build();
 
         employee.Should().NotBeNull();
-        employee.Phones.Should().HaveCount(1); // Validando a lista padrão
+        employee.Phones.Should().HaveCount(1);
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public class EmployeeTests
         var minorDate = DateTime.Now.AddYears(-17);
 
         Action action = () => EmployeeBuilder.New()
-            .WithBirthDate(minorDate) // Só altero o que importa para o teste
+            .WithBirthDate(minorDate)
             .Build();
 
         action.Should().Throw<Exception>()
@@ -35,7 +35,7 @@ public class EmployeeTests
     public void Should_Throw_Exception_When_Phone_List_Is_Empty()
     {
         Action action = () => EmployeeBuilder.New()
-            .WithPhones(new List<Phone>()) // Passo lista vazia
+            .WithPhones(new List<Phone>())
             .Build();
 
         action.Should().Throw<Exception>()

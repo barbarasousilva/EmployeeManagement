@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import {
     Box,
     Button,
@@ -68,7 +68,7 @@ export default function Login() {
                             required
                             fullWidth
                             id="email"
-                            label="Endereço de Email"
+                            label="Endere\u00E7o de Email"
                             name="email"
                             autoComplete="email"
                             autoFocus
