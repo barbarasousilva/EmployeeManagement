@@ -1,5 +1,6 @@
 using Dapper;
 using EmployeeManagement.API.Middleware;
+using EmployeeManagement.API.Seed;
 using EmployeeManagement.Application.UseCases;
 using EmployeeManagement.Domain.Repositories;
 using EmployeeManagement.Domain.Services;
@@ -37,6 +38,7 @@ try
     builder.Services.AddSingleton<ITokenService, TokenService>();
 
     builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+    builder.Services.AddScoped<DbSeeder>();
 
     builder.Services.AddScoped<CreateEmployeeUseCase>();
     builder.Services.AddScoped<UpdateEmployeeUseCase>();
@@ -120,6 +122,20 @@ try
     });
 
     var app = builder.Build();
+
+    using (var scope = app.Services.CreateScope())
+    {
+        try
+        {
+            var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
+            seeder.SeedAsync().Wait();
+        }
+        catch (Exception ex)
+        {
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+            logger.LogError(ex, "Falha na execução do Seeder.");
+        }
+    }
 
     app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseCors("AllowAll");
