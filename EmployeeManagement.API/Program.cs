@@ -108,9 +108,21 @@ try
         });
     });
 
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowAll",
+            builder =>
+            {
+                builder.AllowAnyOrigin()
+                       .AllowAnyMethod()
+                       .AllowAnyHeader();
+            });
+    });
+
     var app = builder.Build();
 
     app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseCors("AllowAll");
     Log.Information("Middleware de Exce\u00E7\u00E3o Global configurado.");
 
     if (app.Environment.IsDevelopment())
