@@ -31,6 +31,20 @@ services:
       - "8080:8080"
     networks:
       - employee-network
+  frontend:
+    build:
+        context: ./frontend
+        dockerfile: Dockerfile
+    container_name: employee_frontend
+    depends_on:
+        - api
+    ports:
+        - "5173:5173"
+    volumes:
+        - ./frontend:/app
+        - /app/node_modules
+    networks:
+        - employee-network
 
 volumes:
   postgres_data:
