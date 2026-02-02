@@ -156,10 +156,10 @@ export default function Dashboard() {
             </Paper>
 
             <Dialog open={!!deleteId} onClose={() => setDeleteId(null)}>
-                <DialogTitle>Confirmar Exclusão</DialogTitle>
+                <DialogTitle>Confirmar Delete</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Tem certeza? Essa ação não pode ser desfeita.
+                        Deseja remover este colaborador da lista?
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
